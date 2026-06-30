@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Bajaj Motorcycle Service Manual RAG Portal. Search specifications, torque values, maintenance schedules, and technical data using AI.">
+    <title>Bajaj Manual RAG — Diagnostics & Search Portal</title>
+    <!-- Modern typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/index.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand-section">
+                <div class="logo-container">
+                    <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="18" r="4" />
+                        <circle cx="12" cy="6" r="3" />
+                        <path d="M12 9v5M12 18V9M12 6c-3 0-5 2-5 5h10c0-3-2-5-5-5z" />
+                    </svg>
+                    <span class="logo-text">BAJAJ <span class="accent-text">RAG</span></span>
+                </div>
+                <p class="brand-subtitle">Technical Diagnostics Portal</p>
+            </div>
+
+            <!-- Health Status Widget -->
+            <div class="health-widget card" id="health-widget">
+                <div class="health-header">
+                    <span class="status-indicator pinging" id="health-indicator"></span>
+                    <span class="health-title" id="health-status-text">Checking System Status...</span>
+                </div>
+                <div class="health-details hidden" id="health-details">
+                    <div class="stat-row">
+                        <span class="stat-label">Total Chunks:</span>
+                        <span class="stat-val" id="health-chunks">—</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">Indexed Models:</span>
+                        <span class="stat-val" id="health-manuals">—</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-label">LLM:</span>
+                        <span class="stat-val truncate" id="health-llm">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ingestion Form Widget -->
+            <div class="ingest-widget card">
+                <h3>Index New Manual</h3>
+                <form id="ingest-form" class="ingest-form">
+                    <div class="form-group">
+                        <label for="ingest-bike">Bike Model</label>
+                        <select id="ingest-bike" required>
+                            <option value="ns200">Pulsar NS200</option>
+                            <option value="ns160">Pulsar NS160</option>
+                            <option value="dominar400">Dominar 400</option>
+                            <option value="pulsar150">Pulsar 150</option>
+                            <option value="avenger">Avenger</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="ingest-section">Manual Section</label>
+                        <select id="ingest-section">
+                            <option value="all">All Sections (Auto-detect)</option>
+                            <option value="engine">Engine</option>
+                            <option value="brakes">Brakes</option>
+                            <option value="suspension">Suspension</option>
+                            <option value="electrical">Electrical</option>
+                            <option value="maintenance">Maintenance</option>
+                            <option value="transmission">Transmission</option>
+                            <option value="fuel_system">Fuel System</option>
+                            <option value="body_frame">Body & Frame</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="ingest-file" class="file-upload-label">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+                            </svg>
+                            <span id="file-label-text">Select PDF Manual</span>
+                            <input type="file" id="ingest-file" accept=".pdf" required>
+                        </label>
+                    </div>
+                    <button type="submit" class="btn primary-btn btn-block" id="ingest-submit-btn">
+                        Upload & Index
+                    </button>
+                </form>
+                <div class="upload-progress-container hidden" id="upload-progress-container">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="upload-progress-fill"></div>
+                    </div>
+                    <p class="progress-status-text" id="upload-status-text">Uploading manual...</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <main class="main-content">
+            <header class="workspace-header">
+                <div class="title-area">
+                    <h1>Diagnostics Assistant</h1>
+                    <p class="workspace-subtitle">Hybrid search and re-ranking powered by Gemini 2.0</p>
+                </div>
+                <div class="filter-controls card">
+                    <div class="filter-group">
+                        <label for="filter-bike">Bike Filter</label>
+                        <select id="filter-bike">
+                            <option value="all">🔍 All Models</option>
+                            <option value="ns200">🏍 Pulsar NS200</option>
+                            <option value="ns160">🏍 Pulsar NS160</option>
+                            <option value="dominar400">🏍 Dominar 400</option>
+                            <option value="pulsar150">🏍 Pulsar 150</option>
+                            <option value="avenger">🏍 Avenger</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label for="filter-section">Section Filter</label>
+                        <select id="filter-section">
+                            <option value="all">📂 All Sections</option>
+                            <option value="engine">⚙️ Engine</option>
+                            <option value="brakes">🛑 Brakes</option>
+                            <option value="suspension">🔩 Suspension</option>
+                            <option value="electrical">⚡ Electrical</option>
+                            <option value="maintenance">📅 Maintenance</option>
+                            <option value="transmission">🔄 Transmission</option>
+                            <option value="fuel_system">⛽ Fuel System</option>
+                            <option value="body_frame">🚲 Body & Frame</option>
+                        </select>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Search Area -->
+            <section class="search-section">
+                <form id="search-form" class="search-form">
+                    <div class="search-input-wrapper">
+                        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <input type="text" id="search-input" placeholder="Ask about torque specifications, oil grades, fluid volumes, maintenance schedules..." required>
+                        <button type="submit" class="search-submit-btn" id="search-submit-btn">
+                            <span>Analyze</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+                                <line x1="5" y1="12" x2="19" y2="12"></line>
+                                <polyline points="12 5 19 12 12 19"></polyline>
+                            </svg>
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Quick Prompts -->
+                <div class="suggestions-container">
+                    <span class="suggestion-title">Quick Queries:</span>
+                    <div class="suggestion-chips">
+                        <button class="chip" data-query="What is the warranty period of the Pulsar NS200?">Warranty period NS200</button>
+                        <button class="chip" data-query="What is the cylinder head cover torque specification?">Cylinder head torque</button>
+                        <button class="chip" data-query="What engine oil grade and volume is recommended?">Engine oil volume & grade</button>
+                        <button class="chip" data-query="What are the periodic maintenance tasks at 10,000 km?">10,000 km maintenance</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Loading Skeleton / Animation -->
+            <div class="loader-container hidden" id="loader-container">
+                <div class="engine-spinner">
+                    <div class="gear-outer"></div>
+                    <div class="gear-inner"></div>
+                </div>
+                <h3>Parsing queries, retrieving matches, and generating answer...</h3>
+                <p>Rewriting query, running hybrid BM25 + vector search, and invoking Gemini...</p>
+            </div>
+
+            <!-- Results Section -->
+            <section class="results-container hidden" id="results-container">
+                <!-- Answer Container -->
+                <div class="answer-card card">
+                    <div class="result-header">
+                        <h2>Diagnostics Summary</h2>
+                        <span class="model-badge" id="response-model-badge">Pulsar NS200</span>
+                    </div>
+                    <div class="answer-body" id="answer-content">
+                        <!-- Rendered Markdown goes here -->
+                    </div>
+                    <div class="rewritten-tag hidden" id="rewritten-tag-container">
+                        <strong>Expanded Search Variant:</strong> <span id="rewritten-query-text"></span>
+                    </div>
+                </div>
+
+                <!-- Tabs for Sources & Stats -->
+                <div class="tabs-container">
+                    <div class="tabs-header">
+                        <button class="tab-btn active" data-tab="sources">Sources & Citations (<span id="source-count">0</span>)</button>
+                        <button class="tab-btn" data-tab="stats">RAG Pipeline Performance</button>
+                    </div>
+                    
+                    <!-- Sources Tab -->
+                    <div class="tab-content active" id="tab-sources">
+                        <div class="sources-list" id="sources-list">
+                            <!-- Source items rendered dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Pipeline Stats Tab -->
+                    <div class="tab-content" id="tab-stats">
+                        <div class="stats-grid">
+                            <div class="stat-card card">
+                                <h3>Retrieval Phase</h3>
+                                <div class="stat-item">
+                                    <span class="label">Vector Candidate Chunks (K):</span>
+                                    <span class="value" id="stat-vector-k">20</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="label">BM25 Candidate Chunks (K):</span>
+                                    <span class="value" id="stat-bm25-k">20</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="label">Unique Chunks Post-Fusion (RRF):</span>
+                                    <span class="value text-cyan" id="stat-after-fusion">0</span>
+                                </div>
+                            </div>
+                            <div class="stat-card card">
+                                <h3>Re-ranking & LLM Phase</h3>
+                                <div class="stat-item">
+                                    <span class="label">Chunks Selected (Post-Rerank):</span>
+                                    <span class="value" id="stat-after-rerank">5</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="label">Active LLM Model:</span>
+                                    <span class="value truncate" id="stat-llm-model">—</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="label">Active Embedding Model:</span>
+                                    <span class="value truncate" id="stat-embed-model">—</span>
+                                </div>
+                            </div>
+                            <div class="stat-card card">
+                                <h3>API Performance</h3>
+                                <div class="stat-item">
+                                    <span class="label">Total Processing Time:</span>
+                                    <span class="value text-green" id="stat-process-time">0 ms</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="label">Gateway Status:</span>
+                                    <span class="value text-green">Online</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="label">Network Mode:</span>
+                                    <span class="value text-cyan">Direct Endpoint</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="/static/index.js"></script>
+</body>
+</html>
